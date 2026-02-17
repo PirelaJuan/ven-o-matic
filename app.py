@@ -45,17 +45,21 @@ def get_inventory_item(item_id: str):
 def purchase_item(item_id: str, response: Response):
     global coins_inserted
     
-    # Stock Check
+    # 1. 404 Check: Invalid ID or Out of Stock
     if item_id not in inventory or inventory[item_id] == 0:
-        response.status_code = status.HTTP_404_NOT_FOUND
-        response.headers["X-Coins"] = str(coins_inserted)
-        return None
-    
-    # Funds Check
+        raise HTTPException(
+            status_code=404,
+            detail="Item not found or out of stock",
+            headers={"X-Coins": str(coins_inserted)}
+        )
+
+    # 2. 403 Check: Insufficient Funds (Price is 2 coins)
     if coins_inserted < 2:
-        response.status_code = status.HTTP_403_FORBIDDEN
-        response.headers["X-Coins"] = str(coins_inserted)
-        return None
+        raise HTTPException(
+            status_code=403,
+            detail="Insufficient funds",
+            headers={"X-Coins": str(coins_inserted)}
+        )
     
     # Success
     inventory[item_id] -= 1
